@@ -1,0 +1,185 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../app/generated/prisma"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+model User {
+  id               String        @id @default(cuid())
+  name             String
+  email            String        @unique
+  role             UserRole      @default(STAFF)
+  active           Boolean       @default(true)
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+  emailVerified    Boolean       @default(false)
+  image            String?
+  Account          Account[]
+  activityLogs     ActivityLog[]
+  createdDocuments Document[]    @relation("CreatedDocuments")
+  Session          Session[]
+}
+
+model Contact {
+  id        String     @id @default(cuid())
+  name      String
+  email     String?
+  phone     String?
+  address   String?
+  createdAt DateTime   @default(now())
+  updatedAt DateTime   @updatedAt
+  documents Document[]
+}
+
+model Document {
+  id             String         @id @default(cuid())
+  documentType   DocumentType
+  documentNo     String
+  documentYear   Int
+  status         DocumentStatus @default(DRAFT)
+  contactId      String
+  createdById    String
+  description    String
+  amount         Decimal        @db.Decimal(12, 2)
+  issueDate      DateTime       @default(now())
+  signedAt       DateTime?
+  voidedAt       DateTime?
+  voidReason     String?
+  signedPdfUrl   String?
+  originalPdfUrl String?
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  activityLogs   ActivityLog[]
+  lineItems      DocumentLineItem[]
+  contact        Contact        @relation(fields: [contactId], references: [id])
+  createdBy      User           @relation("CreatedDocuments", fields: [createdById], references: [id])
+  signature      Signature?
+  signingToken   SigningToken?
+
+  @@unique([documentType, documentYear, documentNo])
+  @@index([status, issueDate])
+  @@index([contactId])
+}
+
+model Signature {
+  id            String   @id @default(cuid())
+  documentId    String   @unique
+  signerName    String
+  signatureData String
+  signedAt      DateTime @default(now())
+  ipAddress     String?
+  userAgent     String?
+  consentText   String
+  document      Document @relation(fields: [documentId], references: [id])
+}
+
+model SigningToken {
+  id         String    @id @default(cuid())
+  documentId String    @unique
+  tokenHash  String    @unique
+  expiresAt  DateTime
+  usedAt     DateTime?
+  createdAt  DateTime  @default(now())
+  document   Document  @relation(fields: [documentId], references: [id], onDelete: Cascade)
+}
+
+model ActivityLog {
+  id         String    @id @default(cuid())
+  userId     String?
+  documentId String?
+  action     String
+  details    String?
+  createdAt  DateTime  @default(now())
+  document   Document? @relation(fields: [documentId], references: [id])
+  user       User?     @relation(fields: [userId], references: [id])
+
+  @@index([documentId, createdAt])
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime
+  User                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model DocumentSequence {
+  documentType DocumentType
+  documentYear Int
+  lastNumber   Int          @default(0)
+
+  @@id([documentType, documentYear])
+}
+
+model Session {
+  id        String   @id
+  expiresAt DateTime
+  token     String   @unique
+  createdAt DateTime @default(now())
+  updatedAt DateTime
+  ipAddress String?
+  userAgent String?
+  userId    String
+  User      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime
+
+  @@index([identifier])
+}
+
+enum UserRole {
+  OWNER
+  ADMIN
+  STAFF
+}
+
+enum DocumentType {
+  CASH_VOUCHER
+  ACKNOWLEDGMENT_RECEIPT
+}
+
+enum DocumentStatus {
+  DRAFT
+  PENDING_SIGNATURE
+  SIGNED
+  VOIDED
+}
+
+
+model DocumentLineItem {
+  id          String   @id @default(cuid())
+  documentId  String
+  document    Document @relation(fields: [documentId], references: [id], onDelete: Cascade)
+  particular  String
+  count       Decimal  @db.Decimal(12, 3)
+  unitCost    Decimal  @db.Decimal(12, 2)
+  subtotal    Decimal  @db.Decimal(12, 2)
+  sortOrder   Int      @default(0)
+  createdAt   DateTime @default(now())
+
+  @@index([documentId, sortOrder])
+}
