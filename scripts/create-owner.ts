@@ -1,6 +1,25 @@
 import "dotenv/config";
-import { auth } from "../lib/auth";
+import { betterAuth } from "better-auth";
+import { prismaAdapter } from "better-auth/adapters/prisma";
 import { prisma } from "../lib/prisma";
+
+const setupAuth = betterAuth({
+  database: prismaAdapter(prisma, {
+    provider: "postgresql",
+  }),
+  user: {
+    modelName: "User",
+  },
+  emailAndPassword: {
+    enabled: true,
+    disableSignUp: false,
+  },
+  secret: process.env.BETTER_AUTH_SECRET,
+  baseURL: process.env.BETTER_AUTH_URL,
+  logger: {
+    level: "warn",
+  },
+});
 
 async function main() {
   const name = process.env.OWNER_NAME;
@@ -19,7 +38,7 @@ async function main() {
     throw new Error("This email already has an account.");
   }
 
-  await auth.api.signUpEmail({
+  await setupAuth.api.signUpEmail({
     body: { name, email, password },
   });
 
