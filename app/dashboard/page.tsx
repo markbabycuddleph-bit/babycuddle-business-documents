@@ -1,3 +1,5 @@
+import LogoutButton from "@/components/logout-button";
+
 import Link from "next/link";
 import { requireActiveUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
@@ -82,8 +84,11 @@ export default async function DashboardPage() {
             </p>
           </div>
 
-          <div className="rounded-full border border-[#E8E2DC] bg-white px-4 py-2 text-sm text-[#2C3E50]">
-            {user.name} · {user.role}
+          <div className="flex items-center gap-3">
+            <div className="rounded-full border border-[#E8E2DC] bg-white px-4 py-2 text-sm text-[#2C3E50]">
+              {user.name} · {user.role}
+            </div>
+            <LogoutButton />
           </div>
         </header>
 
