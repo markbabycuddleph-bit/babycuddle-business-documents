@@ -16,6 +16,12 @@ export const auth = betterAuth({
     disableSignUp: true,
   },
 
+  advanced: {
+    ipAddress: {
+      ipAddressHeaders: ["x-real-ip"],
+    },
+  },
+
   logger: {
     level: "warn",
   },
