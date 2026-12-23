@@ -340,12 +340,15 @@ export default function DocumentPdf({
               <Text style={styles.signatureLabel}>
                 {preparedByName || "Document Owner"}
               </Text>
-              <Text style={styles.signatureHint}>Prepared By</Text>
+              <Text style={styles.signatureHint}>Prepared and Approved By</Text>
               <Text style={styles.signatureHint}>
                 Date: {dateText(documentData.issueDate)}
               </Text>
               <Text style={styles.signatureHint}>
-                This document is automatically generated. No signature is required.
+                This document is automatically generated.
+              </Text>
+              <Text style={styles.signatureHint}>
+                No signature is required.
               </Text>
             </View>
 
