@@ -133,3 +133,45 @@ BabyCuddlePH™ Team`,
     ],
   });
 }
+
+export async function sendPasswordResetEmail({
+  recipientEmail,
+  resetUrl,
+}: {
+  recipientEmail: string;
+  resetUrl: string;
+}) {
+  const from = getSender();
+
+  await transporter.sendMail({
+    from,
+    to: recipientEmail,
+    subject: "Reset Your Business Documents Password",
+    text: `We received a request to reset your Business Documents password.
+
+Click the link below to create a new password:
+
+${resetUrl}
+
+This link expires in 30 minutes and can only be used once.
+
+If you did not request this, you can safely ignore this email.
+
+BabyCuddlePH™ Team`,
+    html: `
+      <div style="font-family: Arial, sans-serif; color: #2C3E50; line-height: 1.6; max-width: 600px; margin: auto;">
+        <h2>Password Reset Request</h2>
+        <p>We received a request to reset your Business Documents password.</p>
+        <p style="margin: 28px 0;">
+          <a href="${resetUrl}"
+             style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
+            Reset My Password
+          </a>
+        </p>
+        <p>This link expires in 30 minutes and can only be used once.</p>
+        <p>If you did not request this, you can safely ignore this email.</p>
+        <p>Thank you,<br/>BabyCuddlePH™ Team</p>
+      </div>
+    `,
+  });
+}
