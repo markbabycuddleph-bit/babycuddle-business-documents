@@ -234,10 +234,10 @@ export default function DocumentPdf({
             style={styles.logo}
           />
           <View>
-            <Text style={styles.brand}>BabyCuddlePH™</Text>
             <Text style={styles.brand}>Official Business Document</Text>
           </View>
         </View>
+
 
         <Text style={styles.title}>
           {isVoucher ? "CASH VOUCHER" : "ACKNOWLEDGMENT RECEIPT"}

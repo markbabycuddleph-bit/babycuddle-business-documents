@@ -1,4 +1,4 @@
-
+import Image from "next/image";
 import Link from "next/link";
 import { requireActiveUser } from "@/lib/auth-guard";
 import { prisma } from "@/lib/prisma";
@@ -53,9 +53,14 @@ export default async function DocumentsPage() {
       <div className="mx-auto max-w-6xl">
         <header className="mb-8 flex flex-wrap items-center justify-between gap-4">
           <div>
-            <p className="text-sm font-medium tracking-wide text-[#64748B]">
-              BABYCUDDLEPH™
-            </p>
+            <Image
+              src="/babycuddle-logo.png"
+              alt="BabyCuddlePH"
+              width={180}
+              height={65}
+              priority
+              className="h-[19.2px] w-auto object-contain object-left"
+            />
             <h1 className="mt-2 font-display text-3xl font-semibold text-[#2C3E50]">
               Documents
             </h1>

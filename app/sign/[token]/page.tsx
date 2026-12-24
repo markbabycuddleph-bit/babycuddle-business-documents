@@ -1,4 +1,4 @@
-
+import Image from "next/image";
 import { notFound } from "next/navigation";
 import { createHash } from "node:crypto";
 import { prisma } from "@/lib/prisma";
@@ -50,9 +50,14 @@ export default async function SigningPage({
     <main className="min-h-screen bg-[#F7F4F0] px-4 py-10">
       <div className="mx-auto max-w-3xl space-y-6">
         <header className="text-center">
-          <h1 className="text-2xl font-bold text-[#2C3E50]">
-            BabyCuddlePH
-          </h1>
+          <Image
+            src="/babycuddle-logo.png"
+            alt="BabyCuddlePH"
+            width={200}
+            height={75}
+            priority
+            className="mx-auto h-[22.4px] w-auto object-contain"
+          />
           <p className="mt-1 text-sm text-gray-600">
             Electronic Document Signing
           </p>
