@@ -54,7 +54,7 @@ export default async function EditDocumentPage({
           unitCost: item.unitCost.toString(),
         })),
       }}
-      mode="duplicate"
+      mode="edit"
     />
   );
 }
