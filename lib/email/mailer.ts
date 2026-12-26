@@ -1,32 +1,32 @@
 
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
-const transporter = nodemailer.createTransport({
-  host: process.env.SMTP_HOST,
-  port: Number(process.env.SMTP_PORT || 465),
-  secure: process.env.SMTP_SECURE === "true",
-  auth: {
-    user: process.env.SMTP_USER,
-    pass: process.env.SMTP_PASS,
-  },
-});
+function getResend() {
+  const apiKey = process.env.RESEND_API_KEY;
 
-function getSender() {
-  const from = process.env.SMTP_FROM;
-
-  if (!from || !process.env.SMTP_USER || !process.env.SMTP_PASS) {
-    throw new Error("Gmail email settings are missing.");
+  if (!apiKey) {
+    throw new Error("Resend API key is missing.");
   }
 
-  // Preserve the configured sender email address,
-  // while standardizing the display name.
-  const emailMatch = from.match(/<([^<>]+)>/);
-  const senderAddress = (emailMatch?.[1] || from).trim();
+  return new Resend(apiKey);
+}
 
-  return {
-    name: "BabyCuddlePH™",
-    address: senderAddress,
-  };
+function getSender() {
+  if (!process.env.RESEND_API_KEY) {
+    throw new Error("Resend API key is missing.");
+  }
+
+  return "BabyCuddlePH™ <notifications@docs.babycuddle.ph>";
+}
+
+function escapeHtml(value: string) {
+  return value.replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;",
+  })[char]!);
 }
 
 export async function sendSigningInvitation({
@@ -42,15 +42,15 @@ export async function sendSigningInvitation({
   documentType: string;
   signingUrl: string;
 }) {
-  const from = getSender();
-
   const documentTitle =
     documentType === "CASH_VOUCHER"
       ? "Cash Voucher"
       : "Acknowledgment Receipt";
 
-  await transporter.sendMail({
-    from,
+  const safeRecipientName = escapeHtml(recipientName);
+
+  const { error } = await getResend().emails.send({
+    from: getSender(),
     to: recipientEmail,
     subject: `Action Required: Please Sign ${documentTitle} ${documentNo}`,
     text: `
@@ -69,17 +69,11 @@ BabyCuddlePH™ Team
     `,
     html: `
       <div style="font-family: Arial, sans-serif; color: #2C3E50; line-height: 1.6; max-width: 600px; margin: auto;">
-        <p>Dear ${recipientName.replace(/[&<>"']/g, (char) => ({
-          "&": "&amp;",
-          "<": "&lt;",
-          ">": "&gt;",
-          '"': "&quot;",
-          "'": "&#39;",
-        })[char]!)},</p>
+        <p>Dear ${safeRecipientName},</p>
         <p>The document <strong>${documentTitle}</strong> (${documentNo}) from BabyCuddlePH is ready for your electronic signature.</p>
         <p>Please review the document and click the button below to sign:</p>
         <p style="margin: 28px 0;">
-          <a href="${signingUrl}"
+          <a href="${escapeHtml(signingUrl)}"
              style="background-color: #71877a; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
             Review and Sign Document
           </a>
@@ -89,6 +83,11 @@ BabyCuddlePH™ Team
       </div>
     `,
   });
+
+  if (error) {
+    console.error("Resend signing invitation failed:", error);
+    throw new Error(`Failed to send signing invitation: ${error.message}`);
+  }
 }
 
 export async function sendSignedDocumentEmail({
@@ -104,10 +103,8 @@ export async function sendSignedDocumentEmail({
   documentTitle: string;
   pdfBuffer: Buffer;
 }) {
-  const from = getSender();
-
-  await transporter.sendMail({
-    from,
+  const { error } = await getResend().emails.send({
+    from: getSender(),
     to: recipientEmail,
     subject: `Signed Document: ${documentTitle} ${documentNo}`,
     text: `Dear ${recipientName},
@@ -119,19 +116,24 @@ A copy of the signed document is attached to this email.
 Thank you,
 BabyCuddlePH™ Team`,
     html: `
-      <p>Dear ${recipientName},</p>
-      <p>The document <strong>${documentNo}</strong> has been successfully signed electronically.</p>
+      <p>Dear ${escapeHtml(recipientName)},</p>
+      <p>The document <strong>${escapeHtml(documentNo)}</strong> has been successfully signed electronically.</p>
       <p>A copy of the signed document is attached to this email.</p>
       <p>Thank you,<br/>BabyCuddlePH™ Team</p>
     `,
     attachments: [
       {
         filename: `${documentNo}-SIGNED.pdf`,
-        content: pdfBuffer,
+        content: pdfBuffer.toString("base64"),
         contentType: "application/pdf",
       },
     ],
   });
+
+  if (error) {
+    console.error("Resend signed document email failed:", error);
+    throw new Error(`Failed to send signed document email: ${error.message}`);
+  }
 }
 
 export async function sendPasswordResetEmail({
@@ -141,10 +143,8 @@ export async function sendPasswordResetEmail({
   recipientEmail: string;
   resetUrl: string;
 }) {
-  const from = getSender();
-
-  await transporter.sendMail({
-    from,
+  const { error } = await getResend().emails.send({
+    from: getSender(),
     to: recipientEmail,
     subject: "Reset Your Business Documents Password",
     text: `We received a request to reset your Business Documents password.
@@ -163,7 +163,7 @@ BabyCuddlePH™ Team`,
         <h2>Password Reset Request</h2>
         <p>We received a request to reset your Business Documents password.</p>
         <p style="margin: 28px 0;">
-          <a href="${resetUrl}"
+          <a href="${escapeHtml(resetUrl)}"
              style="background-color: #2563eb; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; font-weight: bold;">
             Reset My Password
           </a>
@@ -174,4 +174,9 @@ BabyCuddlePH™ Team`,
       </div>
     `,
   });
+
+  if (error) {
+    console.error("Resend password reset email failed:", error);
+    throw new Error(`Failed to send password reset email: ${error.message}`);
+  }
 }
