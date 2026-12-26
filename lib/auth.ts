@@ -5,6 +5,12 @@ import { prisma } from "./prisma";
 import { sendPasswordResetEmail } from "./email/mailer";
 
 export const auth = betterAuth({
+  baseURL: process.env.NEXT_PUBLIC_APP_URL,
+  trustedOrigins: [
+    "https://docs.babycuddle.ph",
+    "http://localhost:3000",
+  ],
+
   database: prismaAdapter(prisma, {
     provider: "postgresql",
   }),
